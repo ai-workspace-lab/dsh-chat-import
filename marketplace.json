@@ -7,6 +7,7 @@
   "plugins": [
     {
       "name": "dsh-chat-import",
+      "version": "0.26.10",
       "source": {
         "source": "url",
         "url": "https://github.com/ai-workspace-lab/dsh-chat-import/releases/download/v0.26.10/dsh-chat-import-agy-v0.26.10.zip",
