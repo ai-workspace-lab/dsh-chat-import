@@ -10,7 +10,7 @@
       "source": {
         "source": "url",
         "url": "https://github.com/ai-workspace-lab/dsh-chat-import/releases/download/v0.26.10/dsh-chat-import-agy-v0.26.10.zip",
-        "sha256": "b5c6ca88877ae62b041e8c8e6aa8e0a4c0e8b72f80ce69ab71e52c7bc02f3707"
+        "sha256": "d7ba9ff59bc17e0e706cc37e369e5c8071b46ba7efcb77213af7ad99e70fe215"
       },
       "description": "Discover, read, and stage cross-agent task session handoffs from Codex, Grok Build, opencode, Claude Code, DeepSeek Harness (DSH), and Antigravity."
     }

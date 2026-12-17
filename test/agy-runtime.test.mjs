@@ -391,7 +391,7 @@ test('renderAgyMcpConfig and installAgyPlugin handle dryRun, conflict/force, and
   const npxCfg = renderAgyMcpConfig({ useNpx: true })
   assert.deepEqual(npxCfg.mcpServers.import, {
     command: 'npx',
-    args: ['-y', 'dsh-chat-import', 'mcp'],
+    args: ['-y', '@ai-workspace-lab/dsh-chat-import', 'mcp'],
   })
 
   const home = mkdtempSync(join(tmpdir(), 'dsh-agy-install-'))

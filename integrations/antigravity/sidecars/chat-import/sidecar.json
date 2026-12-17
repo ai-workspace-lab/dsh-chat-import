@@ -2,7 +2,7 @@
   "command": "npx",
   "args": [
     "-y",
-    "dsh-chat-import",
+    "@ai-workspace-lab/dsh-chat-import",
     "ui"
   ],
   "restart_policy": "always",

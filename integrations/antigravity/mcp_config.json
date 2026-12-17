@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "dsh-chat-import",
+        "@ai-workspace-lab/dsh-chat-import",
         "mcp"
       ]
     }
