@@ -228,7 +228,12 @@ async function main() {
       return
     }
     if (cmd === 'ui') {
-      await startAgySidecar()
+      const server = await startAgySidecar()
+      const shutdown = () => {
+        server.close(() => process.exit(0))
+      }
+      process.on('SIGINT', shutdown)
+      process.on('SIGTERM', shutdown)
       return
     }
     let output
