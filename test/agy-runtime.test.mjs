@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { request as httpRequest } from 'node:http'
+import { createServer, request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -12,6 +12,12 @@ import {
   discoverLocalSessions,
 } from '../lib/runtime/node-host.mjs'
 import { readSessionAsIR } from '../lib/runtime/session-reader.mjs'
+import {
+  buildImportedConversationPrompt,
+  createAgyConversation,
+  listAgyProjects,
+  matchAgyProject,
+} from '../lib/runtime/agy-conversations.mjs'
 import { createAgyHandoff } from '../lib/runtime/agy-handoff.mjs'
 import { startAgySidecar } from '../lib/runtime/agy-sidecar.mjs'
 import { installAgyPlugin, renderAgyMcpConfig } from '../lib/runtime/install-agy.mjs'
@@ -418,7 +424,7 @@ test('renderAgyMcpConfig and installAgyPlugin handle dryRun, conflict/force, and
   await assert.rejects(() => installAgyPlugin({ sourceDir: join(home, 'no-such-source') }), /找不到 AGY 插件模板目录/)
 })
 
-function httpCall(port, path, { method = 'GET', body } = {}) {
+function httpCall(port, path, { method = 'GET', body, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
     const req = httpRequest(
       {
@@ -426,7 +432,7 @@ function httpCall(port, path, { method = 'GET', body } = {}) {
         port,
         path,
         method,
-        headers: body ? { 'content-type': 'application/json' } : undefined,
+        headers: body ? { 'content-type': 'application/json', ...headers } : headers,
       },
       (res) => {
         const chunks = []
@@ -440,22 +446,31 @@ function httpCall(port, path, { method = 'GET', body } = {}) {
   })
 }
 
-test('startAgySidecar serves HTML UI, /api/scan, /api/read, /api/handoff, 404, and 500 errors', async () => {
+test('startAgySidecar honors ANTIGRAVITY_SIDECAR_WEB_PORT, token guard, /health, /api/scan, /api/read, /api/handoff, /api/history, 404, and 500', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-sidecar-'))
   const workDir = join(dir, 'work')
   mkdirSync(workDir, { recursive: true })
   const codexPath = join(dir, 'codex.jsonl')
   writeFileSync(codexPath, makeCodexRollout('codex-sidecar-1', workDir))
 
-  const server = await startAgySidecar({ port: 0 })
+  const prevPort = process.env.ANTIGRAVITY_SIDECAR_WEB_PORT
+  const prevToken = process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN
+  process.env.ANTIGRAVITY_SIDECAR_WEB_PORT = '0'
+  process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN = 'secret-token-123'
+
+  const server = await startAgySidecar({ home: dir, projectsDir: join(dir, 'no-projects'), lsAddress: '', csrfToken: '' })
   try {
     const { port } = server.address()
 
+    const health = await httpCall(port, '/health')
+    assert.equal(health.status, 200)
+    assert.deepEqual(JSON.parse(health.text), { ok: true })
+
     const htmlRes = await httpCall(port, '/')
     assert.equal(htmlRes.status, 200)
-    assert.match(htmlRes.text, /跨智能体会话导入/)
+    assert.match(htmlRes.text, /导入所选/)
 
-    const scanRes = await httpCall(port, '/api/scan?limit=1')
+    const scanRes = await httpCall(port, '/api/scan?limit=1&refresh=1')
     assert.equal(scanRes.status, 200)
     assert.ok(Array.isArray(JSON.parse(scanRes.text).sessions))
 
@@ -465,13 +480,32 @@ test('startAgySidecar serves HTML UI, /api/scan, /api/read, /api/handoff, 404, a
     assert.equal(readBody.summary.sourceSessionId, 'codex-sidecar-1')
     assert.match(readBody.markdown, /# Task Session Handoff/)
 
+    const unauth = await httpCall(port, '/api/handoff', {
+      method: 'POST',
+      body: { path: codexPath, format: 'codex' },
+    })
+    assert.equal(unauth.status, 401)
+
     const handoffRes = await httpCall(port, '/api/handoff', {
       method: 'POST',
+      headers: { 'x-sidecar-token': 'secret-token-123' },
       body: { path: codexPath, format: 'codex' },
     })
     assert.equal(handoffRes.status, 200)
     const handoffBody = JSON.parse(handoffRes.text)
     assert.equal(existsSync(handoffBody.markdownPath), true)
+    assert.equal(handoffBody.conversation, null)
+    assert.match(handoffBody.conversationWarning, /Language Server/)
+
+    const projRes = await httpCall(port, '/api/projects')
+    assert.equal(projRes.status, 200)
+    assert.equal(JSON.parse(projRes.text).connected, false)
+
+    const histRes = await httpCall(port, '/api/history')
+    assert.equal(histRes.status, 200)
+    const histBody = JSON.parse(histRes.text)
+    assert.equal(histBody.items.length, 1)
+    assert.equal(histBody.items[0].markdownPath, handoffBody.markdownPath)
 
     const notFound = await httpCall(port, '/api/nope')
     assert.equal(notFound.status, 404)
@@ -481,6 +515,124 @@ test('startAgySidecar serves HTML UI, /api/scan, /api/read, /api/handoff, 404, a
     assert.equal(readErr.status, 500)
     assert.ok(JSON.parse(readErr.text).error)
   } finally {
+    if (prevPort === undefined) delete process.env.ANTIGRAVITY_SIDECAR_WEB_PORT
+    else process.env.ANTIGRAVITY_SIDECAR_WEB_PORT = prevPort
+    if (prevToken === undefined) delete process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN
+    else process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN = prevToken
     await new Promise((resolve) => server.close(resolve))
+  }
+})
+
+test('listAgyProjects, matchAgyProject, createAgyConversation, and sidecar ConversationService integration', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-agy-conv-'))
+  const projectsDir = join(dir, 'projects')
+  const workDir = join(dir, 'workspaces', 'xconnect-app')
+  mkdirSync(projectsDir, { recursive: true })
+  mkdirSync(workDir, { recursive: true })
+
+  writeFileSync(join(projectsDir, 'ws.json'), JSON.stringify({
+    id: 'proj-ws',
+    name: 'workspaces',
+    projectResources: { resources: [{ folderUri: `file://${join(dir, 'workspaces')}` }] },
+  }))
+  writeFileSync(join(projectsDir, 'xc.json'), JSON.stringify({
+    id: 'proj-xc',
+    name: 'xconnect-app',
+    projectResources: { resources: [{ gitFolder: { folderUri: `file://${workDir}` } }] },
+  }))
+  writeFileSync(join(projectsDir, 'sc.json'), JSON.stringify({
+    id: 'proj-sc',
+    name: 'dsh-chat-import/chat-import',
+    sidecar: { sidecarId: 'dsh-chat-import/chat-import' },
+  }))
+  writeFileSync(join(projectsDir, 'outside-of-project.json'), JSON.stringify({
+    id: 'outside-of-project',
+    name: 'Outside of Project',
+    projectResources: {},
+  }))
+
+  const projects = await listAgyProjects({ projectsDir })
+  assert.deepEqual(projects.map((p) => p.id), ['proj-ws', 'proj-xc', 'outside-of-project'])
+  assert.deepEqual(matchAgyProject(join(workDir, 'sub'), projects), { id: 'proj-xc', name: 'xconnect-app' })
+  assert.deepEqual(matchAgyProject('/unrelated/dir', projects), { id: 'outside-of-project', name: 'Outside of Project' })
+
+  const prompt = buildImportedConversationPrompt({
+    sourceFormat: 'codex',
+    markdownPath: '/tmp/a.handoff.md',
+    interchangePath: '/tmp/a.interchange.json',
+    summary: { title: 'Test Task', cwd: workDir, turns: 2, totalTurns: 2, toolCalls: 1, touchedFiles: ['a.js'], lastUserPrompt: 'Do it', lastAssistantReply: 'Done' },
+  })
+  assert.match(prompt, /请先阅读上述交接文件/)
+
+  let failMode = false
+  const calls = []
+  const mockLs = createServer((req, res) => {
+    const chunks = []
+    req.on('data', (c) => chunks.push(c))
+    req.on('end', () => {
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      calls.push({ url: req.url, headers: req.headers, body })
+      if (failMode) {
+        res.writeHead(500, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ message: 'ls down' }))
+        return
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({
+        conversation: { id: 'conv-created-1', metadata: { projectId: body.projectId || 'outside-of-project' } },
+      }))
+    })
+  })
+  await new Promise((r) => mockLs.listen(0, '127.0.0.1', r))
+  const lsAddress = `127.0.0.1:${mockLs.address().port}`
+
+  const codexPath = join(dir, 'codex.jsonl')
+  writeFileSync(codexPath, makeCodexRollout('codex-conv-1', workDir))
+
+  const server = await startAgySidecar({
+    port: 0,
+    home: dir,
+    projectsDir,
+    lsAddress,
+    csrfToken: 'csrf-xyz',
+    token: '',
+  })
+  try {
+    const { port } = server.address()
+
+    const projRes = await httpCall(port, '/api/projects')
+    assert.equal(projRes.status, 200)
+    assert.equal(JSON.parse(projRes.text).connected, true)
+
+    const okRes = await httpCall(port, '/api/handoff', {
+      method: 'POST',
+      body: { path: codexPath, format: 'codex', mode: 'conversation', projectId: 'auto' },
+    })
+    assert.equal(okRes.status, 200)
+    const okBody = JSON.parse(okRes.text)
+    assert.equal(okBody.conversation.id, 'conv-created-1')
+    assert.equal(okBody.conversation.projectId, 'proj-xc')
+    assert.equal(okBody.conversation.projectName, 'xconnect-app')
+    assert.equal(calls[0].url, '/product.v1.ConversationService/CreateConversation')
+    assert.equal(calls[0].headers['connect-protocol-version'], '1')
+    assert.equal(calls[0].headers['x-antigravity-csrf-token'], 'csrf-xyz')
+    assert.ok(calls[0].body.tags.includes('dsh-chat-import'))
+
+    // When Language Server returns 500, handoff bundle still succeeds and reports conversationError loudly
+    failMode = true
+    const errRes = await httpCall(port, '/api/handoff', {
+      method: 'POST',
+      body: { path: codexPath, format: 'codex', mode: 'conversation', projectId: 'proj-ws' },
+    })
+    assert.equal(errRes.status, 200)
+    const errBody = JSON.parse(errRes.text)
+    assert.equal(errBody.conversation, null)
+    assert.match(errBody.conversationError, /ls down/)
+
+    await assert.rejects(() => createAgyConversation({ lsAddress, csrfToken: '' }), /ANTIGRAVITY_CSRF_TOKEN/)
+    await assert.rejects(() => createAgyConversation({ lsAddress: '', csrfToken: 't' }), /ANTIGRAVITY_LS_ADDRESS/)
+  } finally {
+    await new Promise((r) => server.close(r))
+    await new Promise((r) => mockLs.close(r))
   }
 })
