@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -12,6 +13,7 @@ import {
 } from '../lib/runtime/node-host.mjs'
 import { readSessionAsIR } from '../lib/runtime/session-reader.mjs'
 import { createAgyHandoff } from '../lib/runtime/agy-handoff.mjs'
+import { startAgySidecar } from '../lib/runtime/agy-sidecar.mjs'
 import { installAgyPlugin, renderAgyMcpConfig } from '../lib/runtime/install-agy.mjs'
 
 function makeCodexRollout(id = 'codex-uuid-1', cwd = '/repo/demo') {
@@ -398,6 +400,10 @@ test('renderAgyMcpConfig and installAgyPlugin handle dryRun, conflict/force, and
   assert.ok(writtenMcp.mcpServers.import)
   assert.equal(existsSync(join(installed.pluginDir, 'skills', 'dsh-chat-import', 'SKILL.md')), true)
   assert.equal(existsSync(join(installed.pluginDir, 'rules', 'chat-import-handoff.md')), true)
+  const sidecarPath = join(installed.pluginDir, 'sidecars', 'chat-import', 'sidecar.json')
+  assert.ok(installed.files.includes(sidecarPath))
+  assert.equal(existsSync(sidecarPath), true)
+  assert.equal(JSON.parse(readFileSync(sidecarPath, 'utf8')).args.at(-1), 'ui')
 
   await assert.rejects(() => installAgyPlugin({ home }), /已存在/)
   const overwritten = await installAgyPlugin({ home, force: true, useNpx: true })
@@ -410,4 +416,71 @@ test('renderAgyMcpConfig and installAgyPlugin handle dryRun, conflict/force, and
   }
 
   await assert.rejects(() => installAgyPlugin({ sourceDir: join(home, 'no-such-source') }), /找不到 AGY 插件模板目录/)
+})
+
+function httpCall(port, path, { method = 'GET', body } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(
+      {
+        hostname: '127.0.0.1',
+        port,
+        path,
+        method,
+        headers: body ? { 'content-type': 'application/json' } : undefined,
+      },
+      (res) => {
+        const chunks = []
+        res.on('data', (c) => chunks.push(c))
+        res.on('end', () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') }))
+      },
+    )
+    req.on('error', reject)
+    if (body) req.write(JSON.stringify(body))
+    req.end()
+  })
+}
+
+test('startAgySidecar serves HTML UI, /api/scan, /api/read, /api/handoff, 404, and 500 errors', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-sidecar-'))
+  const workDir = join(dir, 'work')
+  mkdirSync(workDir, { recursive: true })
+  const codexPath = join(dir, 'codex.jsonl')
+  writeFileSync(codexPath, makeCodexRollout('codex-sidecar-1', workDir))
+
+  const server = await startAgySidecar({ port: 0 })
+  try {
+    const { port } = server.address()
+
+    const htmlRes = await httpCall(port, '/')
+    assert.equal(htmlRes.status, 200)
+    assert.match(htmlRes.text, /跨智能体会话导入/)
+
+    const scanRes = await httpCall(port, '/api/scan?limit=1')
+    assert.equal(scanRes.status, 200)
+    assert.ok(Array.isArray(JSON.parse(scanRes.text).sessions))
+
+    const readRes = await httpCall(port, '/api/read?format=codex&path=' + encodeURIComponent(codexPath))
+    assert.equal(readRes.status, 200)
+    const readBody = JSON.parse(readRes.text)
+    assert.equal(readBody.summary.sourceSessionId, 'codex-sidecar-1')
+    assert.match(readBody.markdown, /# Task Session Handoff/)
+
+    const handoffRes = await httpCall(port, '/api/handoff', {
+      method: 'POST',
+      body: { path: codexPath, format: 'codex' },
+    })
+    assert.equal(handoffRes.status, 200)
+    const handoffBody = JSON.parse(handoffRes.text)
+    assert.equal(existsSync(handoffBody.markdownPath), true)
+
+    const notFound = await httpCall(port, '/api/nope')
+    assert.equal(notFound.status, 404)
+    assert.equal(JSON.parse(notFound.text).error, 'Not found')
+
+    const readErr = await httpCall(port, '/api/read?path=' + encodeURIComponent(join(dir, 'missing.jsonl')))
+    assert.equal(readErr.status, 500)
+    assert.ok(JSON.parse(readErr.text).error)
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
 })
