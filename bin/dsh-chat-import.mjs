@@ -19,6 +19,7 @@ import { resolveRegistryDir } from '../lib/imports.mjs'
 import { sessionJsonlToMarkdown } from '../lib/markdown.mjs'
 import { startStdioMcpServer } from '../lib/mcp-server/server.mjs'
 import { createAgyHandoff } from '../lib/runtime/agy-handoff.mjs'
+import { startAgySidecar } from '../lib/runtime/agy-sidecar.mjs'
 import { installAgyPlugin } from '../lib/runtime/install-agy.mjs'
 import { discoverLocalSessions } from '../lib/runtime/node-host.mjs'
 import { readSessionAsIR } from '../lib/runtime/session-reader.mjs'
@@ -224,6 +225,10 @@ async function main() {
   try {
     if (cmd === 'mcp') {
       await startStdioMcpServer()
+      return
+    }
+    if (cmd === 'ui') {
+      await startAgySidecar()
       return
     }
     let output
