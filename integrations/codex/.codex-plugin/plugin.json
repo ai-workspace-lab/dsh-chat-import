@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-import",
-  "version": "0.26.10",
+  "version": "0.27.0",
   "description": "Import local coding agent sessions into new Codex threads.",
   "requires_local_executor": true,
   "skills": "./skills/",
