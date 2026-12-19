@@ -94,3 +94,23 @@ test('read-only SQLite reports index failure after saving the rollout', async t 
     await chmod(path, 0o600)
   }
 })
+
+test('Desktop project selection validates local IDs and rejects stale mappings before import', async t => {
+  const opts = await fixture(t)
+  const home = opts.codexHome
+  await mkdir(home)
+  const projectId = '11111111-1111-4111-8111-111111111111'
+  const db = new DatabaseSync(join(home, 'state_5.sqlite'))
+  db.exec('CREATE TABLE project_roots(project_id TEXT, position INTEGER, path TEXT)')
+  db.prepare('INSERT INTO project_roots VALUES (?,0,?)').run('native', home)
+  db.close()
+  await writeFile(join(home, '.codex-global-state.json'), JSON.stringify({
+    'app-server-project-id-by-legacy-project-id-by-host': { ['local:' + home]: { [projectId]: 'native' } },
+    'local-projects': { [projectId]: { name: 'Demo', rootPaths: [home] } },
+  }))
+  await assert.rejects(importSessionToCodex({ ...opts, projectId: 'stale' }), /重新选择/)
+  await assert.rejects(readdir(join(home, 'sessions')), { code: 'ENOENT' })
+  const result = await importSessionToCodex({ ...opts, projectId, registerIndex: false })
+  assert.equal(result.projectId, projectId)
+  assert.equal(JSON.parse((await readFile(result.rolloutPath, 'utf8')).split('\n')[0]).payload.cwd, home)
+})

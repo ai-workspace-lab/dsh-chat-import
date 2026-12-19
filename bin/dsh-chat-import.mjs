@@ -251,7 +251,10 @@ async function main() {
     if (cmd === 'ui') {
       const { flags } = parseFlags(args, new Set(['target', 'codex-home']))
       const token = flags.target === 'codex' ? randomUUID() : undefined
-      const server = await startAgySidecar({ target: flags.target, codexHome: flags['codex-home'], token })
+      const onPlacement = flags['desktop-bridge'] && token
+        ? batch => console.log('CHAT_IMPORT_PLACEMENT ' + JSON.stringify(batch))
+        : undefined
+      const server = await startAgySidecar({ target: flags.target, codexHome: flags['codex-home'], token, onPlacement })
       if (token) console.log('Chat Import http://127.0.0.1:' + server.address().port + '/#' + token)
       const shutdown = () => {
         server.close(() => process.exit(0))
