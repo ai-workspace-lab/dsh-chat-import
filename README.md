@@ -173,3 +173,16 @@ On Windows, Hermes discovery scans `%LOCALAPPDATA%\hermes` and `~/.hermes`, fall
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/chart?repos=Nwflower/dsh-chat-import&type=date&legend=top-left&sealed_token=sAq09Z4DmwD843pzhg7azZtfXs8zW_Xij3fvCo3Ns1BGAgNeP_Zl1xU9YiUacS74_EzDXKHFpW3Bfj13ClcEMRzAhh4mVrl4a20ijURAGU_Oz6RROQYDYw)](https://www.star-history.com/?type=date&repos=Nwflower%2Fdsh-chat-import)
+
+## Import a session into Codex
+
+```sh
+dsh-chat-import migrate --to codex ./demo.jsonl --from claude --dry-run --json
+dsh-chat-import install --target codex --dry-run
+```
+
+Remove `--dry-run` to write. Each migration creates a new thread. If an index fails, use the returned `resumeCommand` to open the saved rollout. Use `--no-register-index` to skip both indexes. The installer adds a local skill and stdio MCP server under `CODEX_HOME` (default `~/.codex`). Use `--npx` for the npm launcher or `--force` to replace modified plugin files.
+
+In Codex Desktop, invoke the plugin and ask “Open Chat Import”. MCP Apps hosts render the selection panel inline. The skill can also use an in-app tab. Open the imported threads under the destination project in the sidebar. Refresh or reopen Codex if the list is stale.
+
+For the standalone panel run `dsh-chat-import ui --target codex` and open the printed local URL. Filter by source, click a title to preview, check sessions and select **导入所选**. Optionally specify a destination workspace. **历史** shows resume commands and reloads up to 500 active indexed imports after restart. Press Ctrl+C to stop the panel.
