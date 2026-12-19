@@ -60,10 +60,10 @@ function makeFakeDeps() {
   }
 }
 
-test('MCP_TOOLS exposes 5 bounded tools', () => {
+test('MCP_TOOLS exposes 7 bounded tools', () => {
   assert.deepEqual(
     MCP_TOOLS.map((t) => t.name),
-    ['chat_import_scan', 'chat_import_read', 'chat_import_preview', 'chat_import_handoff', 'chat_import_codex'],
+    ['chat_import_scan', 'chat_import_read', 'chat_import_preview', 'chat_import_handoff', 'chat_import_codex', 'chat_import_panel', 'chat_import_history'],
   )
 })
 
@@ -79,7 +79,7 @@ test('createMcpDispatcher handles lifecycle, tools, read modes, and JSON-RPC err
   assert.deepEqual((await dispatch({ jsonrpc: '2.0', id: 2, method: 'ping' })).result, {})
 
   const list = await dispatch({ jsonrpc: '2.0', id: 3, method: 'tools/list' })
-  assert.equal(list.result.tools.length, 5)
+  assert.equal(list.result.tools.length, 7)
 
   const scan = await dispatch({
     jsonrpc: '2.0',
@@ -178,4 +178,21 @@ test('chat_import_codex forwards only declared arguments', async () => {
   const response = await dispatch({ jsonrpc: '2.0', id: 1, method: 'tools/call',
     params: { name: 'chat_import_codex', arguments: { ...args, codexHome: 'ignored' } } })
   assert.deepEqual(JSON.parse(response.result.content[0].text), args)
+})
+
+test('embedded Chat Import advertises a sandboxed resource and serves history', async () => {
+  const dispatch = createMcpDispatcher({ listCodexImports: async () => [{ title: 'Synthetic' }] })
+  const call = async (method, params) => dispatch({ jsonrpc: '2.0', id: 1, method, params })
+  assert.ok((await call('initialize')).result.capabilities.resources)
+  const panel = MCP_TOOLS.find(t => t.name === 'chat_import_panel')
+  const uri = panel._meta.ui.resourceUri
+  assert.equal((await call('resources/list')).result.resources[0].uri, uri)
+  assert.equal((await call('resources/read', { uri: 'file:///demo' })).error.code, -32002)
+  const { text, mimeType } = (await call('resources/read', { uri })).result.contents[0]
+  assert.equal(mimeType, 'text/html;profile=mcp-app')
+  assert.match(text, /Codex 原生会话/)
+  assert.doesNotMatch(text, /window.fetch|AGY 左侧会话/)
+  assert.equal((await call('tools/call', { name: panel.name })).result.structuredContent.target, 'codex')
+  const history = await call('tools/call', { name: 'chat_import_history' })
+  assert.equal(JSON.parse(history.result.content[0].text).items[0].title, 'Synthetic')
 })
