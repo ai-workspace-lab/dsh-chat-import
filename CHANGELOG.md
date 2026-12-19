@@ -2,6 +2,22 @@
 
 All notable changes to `dsh-chat-import` are documented here, newest first.
 
+## [0.27.0] - 2026-12-19
+
+[中文](#cn-0.27.0) | [English](#en-0.27.0)
+
+<h3 id="cn-0.27.0">新增功能</h3>
+
+- 在 Codex 导入面板中搜索、预览和批量导入 Antigravity 等来源的会话。选择项目后，面板会请求 Desktop 打开并归入项目，实际归属取决于宿主处理结果。
+- 支持 DSH 会话导入和 Antigravity 会话交接，保留原有入口。
+
+<h3 id="en-0.27.0">New Features</h3>
+
+- Search, preview and import multiple sessions from Antigravity and other agents into Codex. The panel requests project placement from Desktop. Completion depends on the host.
+- Keep DSH session imports and Antigravity handoffs available alongside the Codex panel.
+
+**Full Changelog**: [v0.26.10...v0.27.0](https://github.com/ai-workspace-lab/dsh-chat-import/compare/v0.26.10...v0.27.0)
+
 ## [0.26.10] - 2026-12-09
 
 [中文](#cn-0.26.10) | [English](#en-0.26.10)

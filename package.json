@@ -1,7 +1,7 @@
 {
   "name": "@ai-workspace-lab/dsh-chat-import",
   "description": "Import conversation history from 25+ AI coding agents into DeepSeek Harness as resumable sessions — tool calls, reasoning and results kept intact, with reverse export. | 把 25+ AI 编程 Agent 的聊天记录导入 DeepSeek Harness 继续对话，保留工具调用、推理与结果，支持反向导出。",
-  "version": "0.26.10",
+  "version": "0.27.0",
   "type": "module",
   "main": "./lib/index.mjs",
   "types": "./lib/index.d.ts",
@@ -99,13 +99,13 @@
     "transcript"
   ],
   "author": "Nwflower <1679659@qq.com>",
-  "homepage": "https://github.com/Nwflower/dsh-chat-import",
+  "homepage": "https://github.com/ai-workspace-lab/dsh-chat-import",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Nwflower/dsh-chat-import.git"
+    "url": "git+https://github.com/ai-workspace-lab/dsh-chat-import.git"
   },
   "bugs": {
-    "url": "https://github.com/Nwflower/dsh-chat-import/issues"
+    "url": "https://github.com/ai-workspace-lab/dsh-chat-import/issues"
   },
   "engines": {
     "node": ">=22.13"
