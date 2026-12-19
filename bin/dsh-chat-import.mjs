@@ -11,6 +11,7 @@
 //   install --target agy [--dry-run]                     安装 AGY 原生插件包
 //   help                                                 打印帮助
 
+import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { runOfflineDoctor } from '../lib/doctor.mjs'
@@ -230,6 +231,8 @@ const HELP = `dsh-chat-import — standalone CLI & MCP server
       读取并归一化任意来源会话
   dsh-chat-import handoff <path> [--from <fmt>] [--session <id>] [--cwd <dir>] [--out-dir <dir>] [--max-turns <n>] [--dry-run] [--force] [--json]
       生成 AGY（Antigravity）交接包（.handoff.md + .interchange.json）
+  dsh-chat-import ui --target codex [--codex-home <dir>]
+      启动本机 Chat Import 批量导入面板
   dsh-chat-import mcp
       启动 stdio MCP Server（供 AGY / Codex / Grok / opencode / Claude 挂载）
   dsh-chat-import migrate --to codex|handoff|agy <path> [--from <fmt>] [--session <id>] [--cwd <dir>] [--codex-home <dir>] [--no-register-index] [--dry-run] [--json]
@@ -246,7 +249,10 @@ async function main() {
       return
     }
     if (cmd === 'ui') {
-      const server = await startAgySidecar()
+      const { flags } = parseFlags(args, new Set(['target', 'codex-home']))
+      const token = flags.target === 'codex' ? randomUUID() : undefined
+      const server = await startAgySidecar({ target: flags.target, codexHome: flags['codex-home'], token })
+      if (token) console.log('Chat Import http://127.0.0.1:' + server.address().port + '/#' + token)
       const shutdown = () => {
         server.close(() => process.exit(0))
       }

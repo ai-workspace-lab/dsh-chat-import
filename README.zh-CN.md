@@ -182,3 +182,5 @@ dsh-chat-import install --target codex --dry-run
 ```
 
 去掉 `--dry-run` 后写盘。每次迁移都创建新会话。索引失败时用返回的 `resumeCommand` 打开已保存的记录。传 `--no-register-index` 可跳过两个索引。安装器在 `CODEX_HOME`（默认 `~/.codex`）下安装 Skill 并注册 stdio MCP 服务。传 `--npx` 可切换到 npm 启动方式，传 `--force` 可覆盖已改动的插件文件。
+
+需要批量导入时，运行 `dsh-chat-import ui --target codex` 并打开终端输出的本机链接。选择来源、搜索并勾选会话，点击「导入所选」。点击标题可以预览，填写项目路径可以统一指定工作区。「历史」显示恢复命令，重启后可从 Codex 索引读取最近 500 条未归档导入记录。按 Ctrl+C 关闭面板。
