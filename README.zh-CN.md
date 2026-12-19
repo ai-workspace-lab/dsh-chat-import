@@ -189,5 +189,20 @@ dsh-chat-import install --target codex --dry-run
 
 ### 一键安装
 
-- [GPT Codex](docs/install/codex/README.md)
-- [Antigravity（AGY）](docs/install/agy/README.md)
+需要 Node.js 22.13 或更新版本，以及对应的桌面应用和 CLI。以下命令下载并运行固定版本的安装脚本。npm 安装需等 0.27.0 上架。本地包试装方法见各端说明。
+
+**GPT Codex**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/489aa99ddeda338ad34190e402553dde43e7220a/docs/install/codex/install.sh -o chat-import-codex-install.sh && bash ./chat-import-codex-install.sh
+```
+
+在 Codex 右侧的新增标签页菜单打开「导入会话」。 [安装和验收说明](docs/install/codex/README.md)
+
+**Antigravity（AGY）**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/489aa99ddeda338ad34190e402553dde43e7220a/docs/install/agy/install.sh -o chat-import-agy-install.sh && bash ./chat-import-agy-install.sh
+```
+
+在 Antigravity 右侧打开 **Plugins → Chat Import**。 [安装和验收说明](docs/install/agy/README.md)

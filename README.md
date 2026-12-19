@@ -189,5 +189,20 @@ For the standalone panel run `dsh-chat-import ui --target codex` and open the pr
 
 ### One-command installation
 
-- [GPT Codex](docs/install/codex/README.md)
-- [Antigravity (AGY)](docs/install/agy/README.md)
+Requires Node.js 22.13 or later and the desktop app and CLI for your target. These commands download and run the installer from a pinned commit. Registry installation requires 0.27.0 to be available on npm. Each guide also describes installation from a local tarball.
+
+**GPT Codex**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/489aa99ddeda338ad34190e402553dde43e7220a/docs/install/codex/install.sh -o chat-import-codex-install.sh && bash ./chat-import-codex-install.sh
+```
+
+In Codex, open **导入会话** from the right sidebar’s new tab menu. [Installation and verification guide](docs/install/codex/README.md)
+
+**Antigravity (AGY)**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/489aa99ddeda338ad34190e402553dde43e7220a/docs/install/agy/install.sh -o chat-import-agy-install.sh && bash ./chat-import-agy-install.sh
+```
+
+In Antigravity, open **Plugins → Chat Import** in the right sidebar. [Installation and verification guide](docs/install/agy/README.md)
