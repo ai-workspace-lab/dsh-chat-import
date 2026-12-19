@@ -1,0 +1,14 @@
+{
+  "name": "dsh-chat-import",
+  "version": "0.26.10",
+  "description": "Import local coding agent sessions into new Codex threads.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "DSH Chat Import",
+    "shortDescription": "Continue local coding sessions in Codex",
+    "defaultPrompt": ["Preview a local agent session and import it into Codex."],
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"]
+  }
+}

@@ -173,3 +173,12 @@ On Windows, Hermes discovery scans `%LOCALAPPDATA%\hermes` and `~/.hermes`, fall
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/chart?repos=Nwflower/dsh-chat-import&type=date&legend=top-left&sealed_token=sAq09Z4DmwD843pzhg7azZtfXs8zW_Xij3fvCo3Ns1BGAgNeP_Zl1xU9YiUacS74_EzDXKHFpW3Bfj13ClcEMRzAhh4mVrl4a20ijURAGU_Oz6RROQYDYw)](https://www.star-history.com/?type=date&repos=Nwflower%2Fdsh-chat-import)
+
+## Import a session into Codex
+
+```sh
+dsh-chat-import migrate --to codex ./demo.jsonl --from claude --dry-run --json
+dsh-chat-import install --target codex --dry-run
+```
+
+Remove `--dry-run` to write. Each migration creates a new thread. If an index fails, use the returned `resumeCommand` to open the saved rollout. Use `--no-register-index` to skip both indexes. The installer adds a local skill and stdio MCP server under `CODEX_HOME` (default `~/.codex`). Use `--npx` for the npm launcher or `--force` to replace modified plugin files.

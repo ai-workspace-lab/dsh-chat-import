@@ -173,3 +173,12 @@ Hermes 在 Windows 上默认扫描 `%LOCALAPPDATA%\hermes` 与 `~/.hermes`；`LO
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/chart?repos=Nwflower/dsh-chat-import&type=date&legend=top-left&sealed_token=sAq09Z4DmwD843pzhg7azZtfXs8zW_Xij3fvCo3Ns1BGAgNeP_Zl1xU9YiUacS74_EzDXKHFpW3Bfj13ClcEMRzAhh4mVrl4a20ijURAGU_Oz6RROQYDYw)](https://www.star-history.com/?type=date&repos=Nwflower%2Fdsh-chat-import)
+
+## 将会话导入 Codex
+
+```sh
+dsh-chat-import migrate --to codex ./demo.jsonl --from claude --dry-run --json
+dsh-chat-import install --target codex --dry-run
+```
+
+去掉 `--dry-run` 后写盘。每次迁移都创建新会话。索引失败时用返回的 `resumeCommand` 打开已保存的记录。传 `--no-register-index` 可跳过两个索引。安装器在 `CODEX_HOME`（默认 `~/.codex`）下安装 Skill 并注册 stdio MCP 服务。传 `--npx` 可切换到 npm 启动方式，传 `--force` 可覆盖已改动的插件文件。

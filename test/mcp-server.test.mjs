@@ -60,10 +60,10 @@ function makeFakeDeps() {
   }
 }
 
-test('MCP_TOOLS exposes 4 bounded tools', () => {
+test('MCP_TOOLS exposes 5 bounded tools', () => {
   assert.deepEqual(
     MCP_TOOLS.map((t) => t.name),
-    ['chat_import_scan', 'chat_import_read', 'chat_import_preview', 'chat_import_handoff'],
+    ['chat_import_scan', 'chat_import_read', 'chat_import_preview', 'chat_import_handoff', 'chat_import_codex'],
   )
 })
 
@@ -79,7 +79,7 @@ test('createMcpDispatcher handles lifecycle, tools, read modes, and JSON-RPC err
   assert.deepEqual((await dispatch({ jsonrpc: '2.0', id: 2, method: 'ping' })).result, {})
 
   const list = await dispatch({ jsonrpc: '2.0', id: 3, method: 'tools/list' })
-  assert.equal(list.result.tools.length, 4)
+  assert.equal(list.result.tools.length, 5)
 
   const scan = await dispatch({
     jsonrpc: '2.0',
@@ -170,4 +170,12 @@ test('startStdioMcpServer processes newline-delimited JSON-RPC over streams and 
   assert.equal(lines[0].error.code, -32700)
   assert.equal(lines[1].id, 1)
   assert.deepEqual(lines[1].result, {})
+})
+
+test('chat_import_codex forwards only declared arguments', async () => {
+  const dispatch = createMcpDispatcher({ importSessionToCodex: async opts => opts })
+  const args = { path: 'demo', format: 'claude', sessionId: 'a', cwd: '.', registerIndex: false, dryRun: true }
+  const response = await dispatch({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+    params: { name: 'chat_import_codex', arguments: { ...args, codexHome: 'ignored' } } })
+  assert.deepEqual(JSON.parse(response.result.content[0].text), args)
 })
