@@ -60,10 +60,10 @@ function makeFakeDeps() {
   }
 }
 
-test('MCP_TOOLS exposes 7 bounded tools', () => {
+test('MCP_TOOLS exposes 8 bounded tools', () => {
   assert.deepEqual(
     MCP_TOOLS.map((t) => t.name),
-    ['chat_import_scan', 'chat_import_read', 'chat_import_preview', 'chat_import_handoff', 'chat_import_codex', 'chat_import_panel', 'chat_import_history'],
+    ['chat_import_scan', 'chat_import_read', 'chat_import_preview', 'chat_import_handoff', 'chat_import_codex', 'chat_import_panel', 'chat_import_projects', 'chat_import_history'],
   )
 })
 
@@ -79,7 +79,7 @@ test('createMcpDispatcher handles lifecycle, tools, read modes, and JSON-RPC err
   assert.deepEqual((await dispatch({ jsonrpc: '2.0', id: 2, method: 'ping' })).result, {})
 
   const list = await dispatch({ jsonrpc: '2.0', id: 3, method: 'tools/list' })
-  assert.equal(list.result.tools.length, 7)
+  assert.equal(list.result.tools.length, 8)
 
   const scan = await dispatch({
     jsonrpc: '2.0',
@@ -195,4 +195,31 @@ test('embedded Chat Import advertises a sandboxed resource and serves history', 
   assert.equal((await call('tools/call', { name: panel.name })).result.structuredContent.target, 'codex')
   const history = await call('tools/call', { name: 'chat_import_history' })
   assert.equal(JSON.parse(history.result.content[0].text).items[0].title, 'Synthetic')
+})
+
+test('MCP Apps requests one Desktop follow-up with only the selected project and imported IDs', async () => {
+  const { runInNewContext } = await import('node:vm')
+  const dispatch = createMcpDispatcher({ listDesktopProjects: async () => [{ id: 'dest', name: 'Demo' }] })
+  const call = async (method, params) => (await dispatch({ jsonrpc: '2.0', id: 1, method, params })).result
+  const projects = await call('tools/call', { name: 'chat_import_projects' })
+  assert.equal(projects.structuredContent.projects[0].id, 'dest')
+  const resource = (await call('resources/list')).resources[0]
+  const html = (await call('resources/read', { uri: resource.uri })).contents[0].text
+  const script = html.split('<script>')[1].split('</script>')[0]
+  const messages = []
+  let receive
+  const parent = {
+    postMessage(msg) {
+      messages.push(msg)
+      if (msg.id) receive({ source: parent, data: { jsonrpc: '2.0', id: msg.id, result: {} } })
+    },
+  }
+  const batch = { projectId: 'dest', threadIds: ['one', 'two'] }
+  const context = { window: { parent, addEventListener: (_, fn) => { receive = fn } },
+    setTimeout, clearTimeout: globalThis.clearTimeout, batch }
+  await runInNewContext(script.slice(0, script.indexOf('const URL_TOKEN')) + 'ready.then(() => requestPlacement(batch))', context)
+  const requests = messages.filter(m => m.method === 'ui/message')
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].params.role, 'user')
+  assert.ok(requests[0].params.content[0].text.endsWith(JSON.stringify(batch)))
 })
