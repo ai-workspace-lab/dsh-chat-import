@@ -185,6 +185,8 @@ test('embedded Chat Import advertises a sandboxed resource and serves history', 
   const call = async (method, params) => dispatch({ jsonrpc: '2.0', id: 1, method, params })
   assert.ok((await call('initialize')).result.capabilities.resources)
   const panel = MCP_TOOLS.find(t => t.name === 'chat_import_panel')
+  assert.equal(panel.title, '导入会话')
+  assert.deepEqual(panel._meta['openai/ui'].entrypoints, [{ type: 'thread' }])
   const uri = panel._meta.ui.resourceUri
   assert.equal((await call('resources/list')).result.resources[0].uri, uri)
   assert.equal((await call('resources/read', { uri: 'file:///demo' })).error.code, -32002)

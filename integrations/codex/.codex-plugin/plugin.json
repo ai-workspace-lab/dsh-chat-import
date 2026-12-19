@@ -6,7 +6,7 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "DSH Chat Import",
+    "displayName": "导入会话",
     "shortDescription": "Continue local coding sessions in Codex",
     "defaultPrompt": ["打开 Chat Import 面板，选择其他 Agent 的会话批量导入 Codex。"],
     "category": "Developer Tools",
