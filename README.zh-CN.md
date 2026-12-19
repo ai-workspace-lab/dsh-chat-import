@@ -186,3 +186,8 @@ dsh-chat-import install --target codex --dry-run
 在支持对话面板扩展的 Desktop 中，从右侧栏的新增标签页菜单选择「导入会话」。也可以调用插件并说「打开 Chat Import 面板」。支持 MCP Apps 的宿主会在对话中显示面板，其他版本可通过 Codex 内置标签页使用。选择本机项目并勾选会话，点击「导入所选」。同名项目可按 ID 前缀区分。面板会请当前 Codex 对话逐条打开并移动新会话，归属结果以对话中的核对为准。仅填写路径时只设置工作区。
 
 独立面板也可运行 `dsh-chat-import ui --target codex` 并打开终端输出的本机链接。选择来源、搜索并勾选会话，点击「导入所选」。点击标题可以预览，填写项目路径可以统一指定工作区。「历史」显示恢复命令，重启后可从 Codex 索引读取最近 500 条未归档导入记录。按 Ctrl+C 关闭面板。
+
+### 一键安装
+
+- [GPT Codex](docs/install/codex/README.md)
+- [Antigravity（AGY）](docs/install/agy/README.md)
