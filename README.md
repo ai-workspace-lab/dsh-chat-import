@@ -206,3 +206,5 @@ curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/48
 ```
 
 In Antigravity, open **Plugins → Chat Import** in the right sidebar. [Installation and verification guide](docs/install/agy/README.md)
+
+Long imports preserve the transcript in the Codex session log and use a bounded text checkpoint for continuation. This applies when importing a session. To recover a previously imported thread that cannot compact, import the original session again with the updated plugin.
