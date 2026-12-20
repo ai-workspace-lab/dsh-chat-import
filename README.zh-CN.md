@@ -206,3 +206,5 @@ curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/48
 ```
 
 在 Antigravity 右侧打开 **Plugins → Chat Import**。 [安装和验收说明](docs/install/agy/README.md)
+
+长会话导入时会单独归档完整日志，并限制原生会话中近期文本的大小。此前导入且无法压缩的会话，可用更新后的插件重新导入原始会话。
