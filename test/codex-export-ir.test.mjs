@@ -41,18 +41,18 @@ test('DSH events export directly', () => {
   assert.match(jsonl, /hello/)
 })
 
-test('oversized imports keep the complete transcript and resume with a bounded text checkpoint', () => {
+test('oversized imports keep the complete transcript and resume with a bounded native rollout', () => {
   const large = '历史内容'.repeat(50000)
   const ir = { turns: [
     { prompt: large, steps: [] },
     { prompt: 'Latest user request', steps: [] },
   ] }
-  const { records, degradations } = serializeCodexFromIR(ir, { boundResumeContext: true })
-  assert.ok(records.some(record => record.type === 'response_item' && record.payload.content?.[0]?.text === large))
-  const checkpoint = records.at(-1)
-  assert.equal(checkpoint.type, 'compacted')
-  assert.ok(JSON.stringify(checkpoint.payload.replacement_history).length < 10000)
-  assert.equal(checkpoint.payload.replacement_history.at(-1).content[0].text, 'Latest user request')
+  const { records, jsonl, archiveJsonl, degradations } = serializeCodexFromIR(ir, { boundResumeContext: true })
+  assert.ok(archiveJsonl.includes(large))
+  assert.ok(!jsonl.includes(large))
+  assert.ok(jsonl.length < 30000)
+  assert.match(jsonl, /Latest user request/)
+  assert.ok(!records.some(record => record.type === 'compacted'))
   assert.ok(degradations.some(item => item.code === 'boundedResumeContext'))
   const short = serializeCodexFromIR({ turns: [{ prompt: 'short', steps: [] }] }, { boundResumeContext: true })
   assert.ok(!short.records.some(record => record.type === 'compacted'))
