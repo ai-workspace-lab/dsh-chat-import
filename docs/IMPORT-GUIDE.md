@@ -196,3 +196,13 @@ lost. Discarded duplicate snapshots are reported in `collapsedSnapshots` and
 - [USAGE.md](USAGE.md) — user documentation for the whole plugin (tools, panel, commands, settings).
 - [INTERCHANGE.md](INTERCHANGE.md) — the interchange v1 document format.
 - [architecture.md](architecture.md) — design decisions behind the import pipeline.
+
+## Codex compaction after importing a long session
+
+An imported session displayed 100% context usage and manual compaction was interrupted. The affected Antigravity source contained 133 turns and 1,733 tool calls, with an approximately 5.3 MB native rollout. Compaction itself needs to send context to the model and can fail when it exceeds the available window.
+
+An initial fix appended a bounded compaction checkpoint to the complete rollout. Desktop still displayed 100% and compaction failed in that environment. This observation does not establish the host's internal replay or accounting mechanism.
+
+[PR #9](https://github.com/ai-workspace-lab/dsh-chat-import/pull/9) saves the complete history beside the native rollout as `.jsonl.archive` and writes bounded recent text into the active session for oversized imports. Smaller imports retain their existing format. After reimporting the same source, the Codex native service completed compaction and a subsequent turn correctly identified three sites from the history. One continuation recorded 48,057 input tokens against a 258,400-token window. The Desktop compaction button has not been verified separately.
+
+Existing imports are not converted automatically. Reimport the source with the updated plugin to create a new active session. The archive retains the complete transcript, while the active context contains recent text excerpts. Earlier details may need to be retrieved from the archive.
