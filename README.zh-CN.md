@@ -207,4 +207,24 @@ curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/48
 
 在 Antigravity 右侧打开 **Plugins → Chat Import**。 [安装和验收说明](docs/install/agy/README.md)
 
+### Codex 与 Antigravity（AGY）插件截图
+
+**GPT Codex（导入会话）**
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="./docs/screenshots/codex-plugin-entry.png" alt="Codex 插件入口 —— 在右侧新增标签页菜单打开导入会话" /><br /><sub>在 Codex 右侧新增标签页菜单打开「<b>导入会话</b>」</sub></td>
+    <td align="center" width="50%"><img src="./docs/screenshots/codex-import-panel.png" alt="Codex 导入面板 —— 将 Antigravity 等会话导入为 Codex 原生会话" /><br /><sub>扫描 Antigravity 等来源会话并直接导入为 Codex 原生会话</sub></td>
+  </tr>
+</table>
+
+**Antigravity / AGY（Chat Import）**
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="./docs/screenshots/agy-plugin-entry.png" alt="Antigravity 插件入口 —— 在右侧打开 Plugins → Chat Import" /><br /><sub>在 Antigravity 右侧打开 <b>Plugins → Chat Import</b></sub></td>
+    <td align="center" width="50%"><img src="./docs/screenshots/agy-import-panel.png" alt="Antigravity 导入面板 —— 扫描 Codex 会话并导入到 AGY 左侧会话与交接包" /><br /><sub>扫描 Codex 等来源会话并导入到 AGY 左侧会话 + 交接包</sub></td>
+  </tr>
+</table>
+
 长会话导入时会单独归档完整日志，并限制原生会话中近期文本的大小。此前导入且无法压缩的会话，可用更新后的插件重新导入原始会话。

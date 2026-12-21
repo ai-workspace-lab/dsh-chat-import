@@ -207,4 +207,24 @@ curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/48
 
 In Antigravity, open **Plugins → Chat Import** in the right sidebar. [Installation and verification guide](docs/install/agy/README.md)
 
+### Codex & Antigravity (AGY) Plugin Previews
+
+**GPT Codex (`导入会话`)**
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="./docs/screenshots/codex-plugin-entry.png" alt="Codex plugin entry — open 导入会话 from the right sidebar new-tab menu" /><br /><sub>Open <b>导入会话</b> from Codex’s right sidebar new-tab menu</sub></td>
+    <td align="center" width="50%"><img src="./docs/screenshots/codex-import-panel.png" alt="Codex import panel — import Antigravity sessions into native Codex threads" /><br /><sub>Import Antigravity / other agent sessions directly as native Codex threads</sub></td>
+  </tr>
+</table>
+
+**Antigravity / AGY (`Chat Import`)**
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="./docs/screenshots/agy-plugin-entry.png" alt="Antigravity plugin entry — open Plugins → Chat Import" /><br /><sub>Open <b>Plugins → Chat Import</b> in Antigravity’s right sidebar</sub></td>
+    <td align="center" width="50%"><img src="./docs/screenshots/agy-import-panel.png" alt="Antigravity import panel — scan Codex sessions and import into AGY left sidebar + handoff bundle" /><br /><sub>Scan Codex / other agent sessions and import into AGY left sidebar + handoff bundle</sub></td>
+  </tr>
+</table>
+
 Long imports store a separate transcript archive next to the Codex session log and keep only bounded excerpts in the active session. This applies when importing a session. To recover a previously imported thread that cannot compact, import the original session again with the updated plugin.
