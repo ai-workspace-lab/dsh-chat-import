@@ -60,10 +60,14 @@ function makeFakeDeps() {
   }
 }
 
-test('MCP_TOOLS exposes 8 bounded tools', () => {
+test('MCP_TOOLS exposes 10 bounded tools', () => {
   assert.deepEqual(
     MCP_TOOLS.map((t) => t.name),
-    ['chat_import_scan', 'chat_import_read', 'chat_import_preview', 'chat_import_handoff', 'chat_import_codex', 'chat_import_panel', 'chat_import_projects', 'chat_import_history'],
+    [
+      'chat_import_scan', 'chat_import_read', 'chat_import_preview', 'chat_import_handoff',
+      'chat_import_codex', 'chat_import_grokbuild', 'chat_import_grokbot',
+      'chat_import_panel', 'chat_import_projects', 'chat_import_history',
+    ],
   )
 })
 
@@ -79,7 +83,7 @@ test('createMcpDispatcher handles lifecycle, tools, read modes, and JSON-RPC err
   assert.deepEqual((await dispatch({ jsonrpc: '2.0', id: 2, method: 'ping' })).result, {})
 
   const list = await dispatch({ jsonrpc: '2.0', id: 3, method: 'tools/list' })
-  assert.equal(list.result.tools.length, 8)
+  assert.equal(list.result.tools.length, 10)
 
   const scan = await dispatch({
     jsonrpc: '2.0',

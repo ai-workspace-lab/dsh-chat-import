@@ -207,4 +207,12 @@ curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/48
 
 In Antigravity, open **Plugins → Chat Import** in the right sidebar. [Installation and verification guide](docs/install/agy/README.md)
 
+**Grok Build & Grok Bot (bidirectional with Codex & AGY)**
+
+```sh
+npx -y @ai-workspace-lab/dsh-chat-import install --target grokbuild --force
+```
+
+Import Grok Bot tasks into Grok Build, or migrate bidirectionally among Grok Build, Grok Bot, Codex, and Antigravity (AGY) via `dsh-chat-import migrate --to grokbuild|grokbot|codex|agy <path>` or `dsh-chat-import ui --target grokbuild`. [Installation and usage guide](docs/install/grokbuild/README.md)
+
 Long imports store a separate transcript archive next to the Codex session log and keep only bounded excerpts in the active session. This applies when importing a session. To recover a previously imported thread that cannot compact, import the original session again with the updated plugin.

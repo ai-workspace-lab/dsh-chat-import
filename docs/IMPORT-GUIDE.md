@@ -30,6 +30,7 @@ database → one session; a directory → batch. Root shapes:
 | `teleagent` | TeleAgent db teleagent.db (TeleAgent/users/<account>) |
 | `zcode` | z.ai zcode db.sqlite (~/.zcode/cli/db) or zcode://<sessionId> |
 | `grokbuild` | Grok Build session directory (summary.json + chat_history.jsonl) |
+| `grokbot` | Grok Bot task dir or JSON/JSONL |
 | `openclaw` | OpenClaw session JSONL (~/.openclaw/agents) |
 | `jcode` | jcode session JSON (~/.jcode/sessions) |
 | `hermes` | Hermes db state.db (~/.hermes) |

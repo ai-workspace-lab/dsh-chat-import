@@ -35,6 +35,7 @@ const IMPLEMENTATION = {
   'copilot-cli': ['lib/convert/copilot-cli.mjs'],
   crush: ['lib/convert/crush.mjs'],
   grokbuild: ['lib/convert/grokbuild.mjs'],
+  grokbot: ['lib/convert/grokbot.mjs'],
   kimi: ['lib/convert/kimi.mjs'],
   // pi 家族（pi / omp）的转换实现共用 lib/convert/pi-family.mjs：开关在引擎里消费
   pi: ['lib/convert/pi-family.mjs'],
