@@ -43,6 +43,7 @@
     "README.pt-BR.md",
     "docs/*.md",
     "docs/*.png",
+    "docs/screenshots/*.png",
     "CHANGELOG.md",
     "assets/import.svg",
     "assets/dci-promo.png",
