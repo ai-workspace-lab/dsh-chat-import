@@ -22,8 +22,11 @@ import { startStdioMcpServer } from '../lib/mcp-server/server.mjs'
 import { createAgyHandoff } from '../lib/runtime/agy-handoff.mjs'
 import { startAgySidecar } from '../lib/runtime/agy-sidecar.mjs'
 import { importSessionToCodex } from '../lib/runtime/commit-codex.mjs'
+import { importSessionToGrokbuild } from '../lib/runtime/commit-grokbuild.mjs'
+import { importSessionToGrokbot } from '../lib/runtime/commit-grokbot.mjs'
 import { installCodexPlugin } from '../lib/runtime/install-codex.mjs'
 import { installAgyPlugin } from '../lib/runtime/install-agy.mjs'
+import { installGrokbuildPlugin } from '../lib/runtime/install-grokbuild.mjs'
 import { discoverLocalSessions } from '../lib/runtime/node-host.mjs'
 import { readSessionAsIR } from '../lib/runtime/session-reader.mjs'
 import { decodeZstdText, dshSessionLogVersion } from '../lib/sources/dsh.mjs'
@@ -156,19 +159,45 @@ async function cmdRead(args) {
   return bundle.markdown
 }
 
+function normalizeTarget(raw) {
+  if (!raw) return ''
+  const lower = String(raw).toLowerCase()
+  if (lower === 'grok-build' || lower === 'grok_build') return 'grokbuild'
+  if (lower === 'grok-bot' || lower === 'grok_bot') return 'grokbot'
+  if (lower === 'antigravity') return 'agy'
+  return lower
+}
+
 async function cmdHandoff(args, command) {
-  const { flags, positional } = parseFlags(args, new Set(['to', 'codex-home', 'from', 'session', 'out-dir', 'cwd', 'max-turns']))
+  const { flags, positional } = parseFlags(args, new Set(['to', 'codex-home', 'grok-home', 'grokbot-home', 'from', 'session', 'out-dir', 'cwd', 'max-turns']))
   const target = positional[0]
-  if (command === 'migrate' && !flags.to) throw new Error('Expected --to codex|handoff|agy')
+  const to = normalizeTarget(flags.to)
+  if (command === 'migrate' && !to) throw new Error('Expected --to codex|grokbuild|grokbot|handoff|agy')
   if (!target) throw new Error('用法：dsh-chat-import handoff <path> [--from <fmt>] [--cwd <dir>] [--dry-run]')
-  if (flags.to === 'codex') {
+  if (to === 'codex') {
     const result = await importSessionToCodex({
       path: target, format: flags.from, sessionId: flags.session, cwd: flags.cwd,
       codexHome: flags['codex-home'], registerIndex: !flags['no-register-index'], dryRun: Boolean(flags['dry-run']),
     })
     return JSON.stringify(result, null, 2)
   }
-  if (flags.to && !['handoff', 'agy'].includes(flags.to)) throw new Error('Expected --to codex|handoff|agy')
+  if (to === 'grokbuild') {
+    const result = await importSessionToGrokbuild({
+      path: target, format: flags.from, sessionId: flags.session, cwd: flags.cwd,
+      grokHome: flags['grok-home'], registerIndex: !flags['no-register-index'], dryRun: Boolean(flags['dry-run']),
+      fullHistory: Boolean(flags['full-history']),
+    })
+    return JSON.stringify(result, null, 2)
+  }
+  if (to === 'grokbot') {
+    const result = await importSessionToGrokbot({
+      path: target, format: flags.from, sessionId: flags.session, cwd: flags.cwd,
+      grokbotHome: flags['grokbot-home'], registerIndex: !flags['no-register-index'], dryRun: Boolean(flags['dry-run']),
+      fullHistory: Boolean(flags['full-history']),
+    })
+    return JSON.stringify(result, null, 2)
+  }
+  if (to && !['handoff', 'agy'].includes(to)) throw new Error('Expected --to codex|grokbuild|grokbot|handoff|agy')
   const res = await createAgyHandoff({
     format: flags.from,
     path: target,
@@ -192,16 +221,22 @@ async function cmdHandoff(args, command) {
 }
 
 async function cmdInstall(args) {
-  const { flags } = parseFlags(args, new Set(['target', 'plugin-dir', 'codex-home']))
-  const target = flags.target || 'agy'
+  const { flags } = parseFlags(args, new Set(['target', 'plugin-dir', 'codex-home', 'grok-home']))
+  const target = normalizeTarget(flags.target || 'agy')
   if (target === 'codex') {
     return JSON.stringify(await installCodexPlugin({
       codexHome: flags['codex-home'], pluginDir: flags['plugin-dir'], useNpx: Boolean(flags.npx),
       dryRun: Boolean(flags['dry-run']), force: Boolean(flags.force),
     }), null, 2)
   }
-  if (target !== 'agy' && target !== 'antigravity') {
-    throw new Error(`当前仅支持 --target agy|codex（收到：${target}）`)
+  if (target === 'grokbuild') {
+    return JSON.stringify(await installGrokbuildPlugin({
+      grokHome: flags['grok-home'], pluginDir: flags['plugin-dir'], useNpx: Boolean(flags.npx),
+      dryRun: Boolean(flags['dry-run']), force: Boolean(flags.force),
+    }), null, 2)
+  }
+  if (target !== 'agy') {
+    throw new Error(`当前仅支持 --target agy|codex|grokbuild（收到：${flags.target}）`)
   }
   const res = await installAgyPlugin({
     pluginDir: flags['plugin-dir'],
@@ -231,13 +266,13 @@ const HELP = `dsh-chat-import — standalone CLI & MCP server
       读取并归一化任意来源会话
   dsh-chat-import handoff <path> [--from <fmt>] [--session <id>] [--cwd <dir>] [--out-dir <dir>] [--max-turns <n>] [--dry-run] [--force] [--json]
       生成 AGY（Antigravity）交接包（.handoff.md + .interchange.json）
-  dsh-chat-import ui --target codex [--codex-home <dir>]
+  dsh-chat-import ui --target codex|agy|grokbuild|grokbot [--codex-home <dir>] [--grok-home <dir>] [--grokbot-home <dir>]
       启动本机 Chat Import 批量导入面板
   dsh-chat-import mcp
-      启动 stdio MCP Server（供 AGY / Codex / Grok / opencode / Claude 挂载）
-  dsh-chat-import migrate --to codex|handoff|agy <path> [--from <fmt>] [--session <id>] [--cwd <dir>] [--codex-home <dir>] [--no-register-index] [--dry-run] [--json]
-  dsh-chat-import install --target agy|codex [--codex-home <dir>] [--plugin-dir <dir>] [--npx] [--dry-run] [--force] [--json]
-      安装 AGY 原生插件包（skills + rules + mcp_config.json）
+      启动 stdio MCP Server（供 AGY / Codex / Grok Build / Grok Bot / opencode / Claude 挂载）
+  dsh-chat-import migrate --to codex|grokbuild|grokbot|handoff|agy <path> [--from <fmt>] [--session <id>] [--cwd <dir>] [--codex-home <dir>] [--grok-home <dir>] [--grokbot-home <dir>] [--no-register-index] [--dry-run] [--json]
+  dsh-chat-import install --target agy|codex|grokbuild [--codex-home <dir>] [--grok-home <dir>] [--plugin-dir <dir>] [--npx] [--dry-run] [--force] [--json]
+      安装 AGY / Codex / Grok Build 原生插件与 MCP 集成包
   dsh-chat-import help
 `
 
@@ -249,12 +284,20 @@ async function main() {
       return
     }
     if (cmd === 'ui') {
-      const { flags } = parseFlags(args, new Set(['target', 'codex-home']))
-      const token = flags.target === 'codex' ? randomUUID() : undefined
+      const { flags } = parseFlags(args, new Set(['target', 'codex-home', 'grok-home', 'grokbot-home']))
+      const uiTarget = normalizeTarget(flags.target) || undefined
+      const token = uiTarget === 'codex' ? randomUUID() : undefined
       const onPlacement = flags['desktop-bridge'] && token
         ? batch => console.log('CHAT_IMPORT_PLACEMENT ' + JSON.stringify(batch))
         : undefined
-      const server = await startAgySidecar({ target: flags.target, codexHome: flags['codex-home'], token, onPlacement })
+      const server = await startAgySidecar({
+        target: uiTarget,
+        codexHome: flags['codex-home'],
+        grokHome: flags['grok-home'],
+        grokbotHome: flags['grokbot-home'],
+        token,
+        onPlacement,
+      })
       if (token) console.log('Chat Import http://127.0.0.1:' + server.address().port + '/#' + token)
       const shutdown = () => {
         server.close(() => process.exit(0))

@@ -207,4 +207,12 @@ curl -fsSL https://raw.githubusercontent.com/ai-workspace-lab/dsh-chat-import/48
 
 在 Antigravity 右侧打开 **Plugins → Chat Import**。 [安装和验收说明](docs/install/agy/README.md)
 
+**Grok Build & Grok Bot（与 Codex / AGY 双向互导）**
+
+```sh
+npx -y @ai-workspace-lab/dsh-chat-import install --target grokbuild --force
+```
+
+支持将 Grok Bot 任务导入 Grok Build，以及在本地完成 Grok Build、Grok Bot、Codex、Antigravity（AGY）之间的双向互导（`dsh-chat-import migrate --to grokbuild|grokbot|codex|agy <path>` 或 `dsh-chat-import ui --target grokbuild`）。[安装和使用说明](docs/install/grokbuild/README.md)
+
 长会话导入时会单独归档完整日志，并限制原生会话中近期文本的大小。此前导入且无法压缩的会话，可用更新后的插件重新导入原始会话。
