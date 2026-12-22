@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer"
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { serializeCodexFromIR, verifyCodexJsonl } from '../lib/export/codex.mjs'
@@ -56,4 +57,22 @@ test('oversized imports keep the complete transcript and resume with a bounded n
   assert.ok(degradations.some(item => item.code === 'boundedResumeContext'))
   const short = serializeCodexFromIR({ turns: [{ prompt: 'short', steps: [] }] }, { boundResumeContext: true })
   assert.ok(!short.records.some(record => record.type === 'compacted'))
+})
+
+test('long imports retain the original goal and latest request despite verbose replies', () => {
+  const turns = [
+    { prompt: 'Original goal: retain rollback support', steps: [] },
+    { prompt: 'Decision: preserve the old configuration', steps: [] },
+    ...Array.from({ length: 40 }, () => ({
+      prompt: '', steps: [{ content: [{ type: 'text', text: 'verbose response '.repeat(400) }] }],
+    })),
+    { prompt: 'Latest request: verify the new release', steps: [] },
+  ]
+  const { records, archiveJsonl } = serializeCodexFromIR({ turns }, { boundResumeContext: true })
+  const active = records.findLast(record => record.type === 'response_item').payload.content[0].text
+  assert.match(active, /Original goal: retain rollback support/)
+  assert.match(active, /Decision: preserve the old configuration/)
+  assert.match(active, /Latest request: verify the new release/)
+  assert.ok(Buffer.byteLength(active) <= 64 * 1024)
+  assert.ok(archiveJsonl.length > active.length)
 })
