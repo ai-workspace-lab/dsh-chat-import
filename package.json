@@ -100,13 +100,13 @@
     "transcript"
   ],
   "author": "Nwflower <1679659@qq.com>",
-  "homepage": "https://github.com/ai-workspace-lab/dsh-chat-import",
+  "homepage": "https://github.com/shipyard-products/dsh-chat-import",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ai-workspace-lab/dsh-chat-import.git"
+    "url": "git+https://github.com/shipyard-products/dsh-chat-import.git"
   },
   "bugs": {
-    "url": "https://github.com/ai-workspace-lab/dsh-chat-import/issues"
+    "url": "https://github.com/shipyard-products/dsh-chat-import/issues"
   },
   "engines": {
     "node": ">=22.13"
@@ -135,5 +135,8 @@
   },
   "overrides": {
     "js-yaml": "4.3.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

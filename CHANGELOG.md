@@ -16,7 +16,7 @@ All notable changes to `dsh-chat-import` are documented here, newest first.
 - Search, preview and import multiple sessions from Antigravity and other agents into Codex. The panel requests project placement from Desktop. Completion depends on the host.
 - Keep DSH session imports and Antigravity handoffs available alongside the Codex panel.
 
-**Full Changelog**: [v0.26.10...v0.27.0](https://github.com/ai-workspace-lab/dsh-chat-import/compare/v0.26.10...v0.27.0)
+**Full Changelog**: [v0.26.10...v0.27.0](https://github.com/shipyard-products/dsh-chat-import/compare/v0.26.10...v0.27.0)
 
 ## [0.26.10] - 2026-12-09
 
